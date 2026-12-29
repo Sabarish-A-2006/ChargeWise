@@ -514,16 +514,18 @@ export function DevicesPage() {
                 )}
               </div>
             ) : (
-              <CopyBlock
-                id="key-desktop-cmd"
-                label="Run this from the repository's agent/ folder:"
-                value={`python -m chargewise_agent --api-url ${apiBase} --key ${keyResult.api_key}`}
-                onCopy={copyText}
-                copiedKey={copiedKey}
-              />
-              <p className="text-xs text-[var(--cw-text-secondary)]">
-                In Terminal, enter the repository's <code className="font-mono">agent/</code> folder, create and activate a Python virtual environment, then run <code className="font-mono">pip install -r requirements.txt</code>. Run the command above and leave it running to stream battery readings.
-              </p>
+              <>
+                <CopyBlock
+                  id="key-desktop-cmd"
+                  label="Run this from the repository's agent/ folder:"
+                  value={`python -m chargewise_agent --api-url ${apiBase} --key ${keyResult.api_key}`}
+                  onCopy={copyText}
+                  copiedKey={copiedKey}
+                />
+                <p className="text-xs text-[var(--cw-text-secondary)]">
+                  In Terminal, enter the repository's <code className="font-mono">agent/</code> folder, create and activate a Python virtual environment, then run <code className="font-mono">pip install -r requirements.txt</code>. Run the command above and leave it running to stream battery readings.
+                </p>
+              </>
             )}
 
             <div className="flex flex-wrap items-center justify-between gap-2">
