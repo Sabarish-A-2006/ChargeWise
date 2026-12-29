@@ -91,6 +91,20 @@ def _ensure_sqlite_hardware_columns() -> None:
         logger.warning("SQLite schema sync skipped: %s", exc)
 
 
+def _create_tables_safely() -> None:
+    """Create missing tables once when concurrent serverless instances start."""
+    if engine.dialect.name != "postgresql":
+        Base.metadata.create_all(bind=engine)
+        return
+
+    # Vercel can start multiple cold instances against the same database at
+    # once. Serialize create_all so each instance checks the schema only after
+    # the previous creator has committed its DDL.
+    with engine.begin() as connection:
+        connection.execute(text("SELECT pg_advisory_xact_lock(:lock_id)"), {"lock_id": 0x4348415247455749})
+        Base.metadata.create_all(bind=connection)
+
+
 class SecurityHeadersMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
         response = await call_next(request)
@@ -170,7 +184,7 @@ async def lifespan(_app: FastAPI):
     ws_manager.set_event_loop(asyncio.get_running_loop())
 
     # Ensure tables exist for zero-config SQLite local dev; PostgreSQL uses Alembic in production.
-    Base.metadata.create_all(bind=engine)
+    _create_tables_safely()
     _ensure_sqlite_hardware_columns()
     predictor.is_loaded  # Warm up real-data ML artifact if present
 
