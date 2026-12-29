@@ -22,6 +22,7 @@ agent/config.json
 
 # Local databases & user uploads
 *.db
+*.db-*
 *.sqlite
 *.sqlite3
 backend/uploads/

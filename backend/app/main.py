@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import os
 import socket
 import subprocess
 from contextlib import asynccontextmanager
@@ -174,8 +175,11 @@ async def lifespan(_app: FastAPI):
     predictor.is_loaded  # Warm up real-data ML artifact if present
 
     scheduler_task = None
-    if settings.ENABLE_BACKGROUND_SCHEDULER:
+    # Vercel Functions are request-driven. A lifespan task is not a durable worker.
+    if settings.ENABLE_BACKGROUND_SCHEDULER and os.getenv("VERCEL") != "1":
         scheduler_task = asyncio.create_task(_scheduler_loop(settings.SCHEDULER_INTERVAL_SECONDS))
+    elif settings.ENABLE_BACKGROUND_SCHEDULER:
+        logger.info("Background scheduler skipped on Vercel; configure a scheduled worker for reminders.")
 
     yield
 

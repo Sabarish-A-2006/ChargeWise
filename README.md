@@ -236,6 +236,38 @@ docker compose up --build
 - Backend API / Docs: `http://localhost:8000/docs`
 - PostgreSQL: `localhost:5432`
 
+## Deploy to Vercel
+
+The root `vercel.json` deploys the Vite frontend and FastAPI backend as two Vercel Services under one HTTPS domain. `/api/*` and `/ws` route to FastAPI; other paths route to the frontend. Vercel Services are currently in beta and available on all plans. See [Vercel Services](https://vercel.com/docs/services).
+
+### Configure the Vercel project
+
+1. Commit and push the deployment files to the Git repository, then import that repository in Vercel. Keep the project root set to the repository root so Vercel can read `vercel.json`.
+2. Create a persistent PostgreSQL database through a Vercel Marketplace provider. Do not use the default SQLite URL in production; Vercel function filesystems are not durable between instances.
+3. Add these backend environment variables in Vercel for Production. Use a separate PostgreSQL database for Preview deployments:
+
+   ```text
+   ENVIRONMENT=production
+   DEBUG=false
+   SECRET_KEY=<a unique random secret, at least 32 characters>
+   DATABASE_URL=<your PostgreSQL connection URL>
+   FIREBASE_PROJECT_ID=chargewise-ai
+   ENABLE_BACKGROUND_SCHEDULER=false
+   ENABLE_DESKTOP_AUDIO=false
+   ```
+
+   Generate a secret locally with `openssl rand -hex 32`. The app accepts PostgreSQL URLs using either the `postgres://` or `postgresql://` scheme and converts them to the installed psycopg driver.
+4. Leave `VITE_API_URL` and `VITE_WS_URL` unset. The frontend uses same-origin `/api` and `/ws` routes through the Vercel rewrites.
+5. After the first deployment, add the production Vercel hostname (for example, `your-project.vercel.app`) to Firebase Console → Authentication → Settings → Authorized domains. Google sign-in will reject the deployed origin until Firebase allows it.
+6. Open the deployment URL and check `/api/health`, sign in with Google, then reload a nested route such as `/dashboard` to confirm SPA routing.
+
+### Vercel runtime notes
+
+- Vercel Functions are request-driven, so the in-process scheduler is skipped there. Scheduled reminders and background alarm dispatch need a Vercel Schedule or separate worker before they can run reliably.
+- Vercel cannot read the Mac that hosts the function. For live Mac battery readings, keep the ChargeWise device agent running on the Mac and point it at the deployed API.
+- Vercel supports WebSockets, but this app currently keeps connections in process memory. For reliable live broadcasts when Vercel uses multiple function instances, add a shared Redis/pub-sub service.
+- Custom ringtone files are stored on local disk today. Use durable object storage such as Vercel Blob before relying on uploaded ringtones in production.
+
 ---
 
 ## Running Tests

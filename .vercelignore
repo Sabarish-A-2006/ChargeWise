@@ -1,0 +1,12 @@
+.git
+.env
+.env.local
+.env.*.local
+agent/config.json
+**/.venv
+**/node_modules
+**/__pycache__
+**/.pytest_cache
+backend/chargewise.db*
+backend/uploads/
+frontend/dist/

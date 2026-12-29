@@ -1,9 +1,10 @@
 from __future__ import annotations
 
+import os
 from functools import lru_cache
 from typing import List
 
-from pydantic import field_validator
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -64,9 +65,19 @@ class Settings(BaseSettings):
     @field_validator("DATABASE_URL")
     @classmethod
     def normalize_postgres_url(cls, value: str) -> str:
-        if value.startswith("postgres://"):
-            return value.replace("postgres://", "postgresql+psycopg://", 1)
+        for prefix in ("postgres://", "postgresql://"):
+            if value.startswith(prefix):
+                return "postgresql+psycopg://" + value[len(prefix) :]
         return value
+
+    @model_validator(mode="after")
+    def require_production_secrets_on_vercel(self) -> "Settings":
+        if os.getenv("VERCEL") == "1":
+            if self.DATABASE_URL.startswith("sqlite"):
+                raise ValueError("Set DATABASE_URL to a persistent PostgreSQL database on Vercel.")
+            if self.SECRET_KEY == "dev-only-insecure-key-override-in-production-env-32chars":
+                raise ValueError("Set a unique SECRET_KEY in the Vercel project environment.")
+        return self
 
     @property
     def cors_origins(self) -> List[str]:

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 from collections.abc import Generator
 
 from sqlalchemy import create_engine, event
@@ -28,12 +29,17 @@ def _build_engine():
 
         return engine
 
-    return create_engine(
-        url,
-        pool_pre_ping=True,
-        pool_size=10,
-        max_overflow=20,
-    )
+    if os.getenv("VERCEL") == "1":
+        # Keep warm serverless instances from opening a large pool of connections.
+        return create_engine(
+            url,
+            pool_pre_ping=True,
+            pool_size=2,
+            max_overflow=0,
+            pool_timeout=30,
+        )
+
+    return create_engine(url, pool_pre_ping=True, pool_size=10, max_overflow=20)
 
 
 engine = _build_engine()
