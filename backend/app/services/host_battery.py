@@ -16,12 +16,31 @@ _AGENT_DIR = Path(__file__).resolve().parents[3] / "agent"
 if _AGENT_DIR.exists() and str(_AGENT_DIR) not in sys.path:
     sys.path.insert(0, str(_AGENT_DIR))
 
-from chargewise_agent.battery import (  # noqa: E402
-    BatterySnapshot,
-    BatteryUnavailableError,
-    UnsupportedPlatformError,
-    read_battery_snapshot,
-)
+try:
+    from chargewise_agent.battery import (  # noqa: E402
+        BatterySnapshot,
+        BatteryUnavailableError,
+        UnsupportedPlatformError,
+        read_battery_snapshot,
+    )
+except ModuleNotFoundError as exc:
+    # The Vercel backend is deployed from backend/ and does not bundle the
+    # sibling agent/ package. A serverless function also cannot inspect the
+    # user's laptop battery, so keep API startup working and report the host
+    # telemetry as unavailable. Local deployments still use the real reader.
+    if exc.name != "chargewise_agent":
+        raise
+
+    BatterySnapshot = Any
+
+    class BatteryUnavailableError(RuntimeError):
+        pass
+
+    class UnsupportedPlatformError(RuntimeError):
+        pass
+
+    def read_battery_snapshot() -> BatterySnapshot:
+        raise BatteryUnavailableError("Host battery telemetry is unavailable in this serverless deployment.")
 
 logger = logging.getLogger(__name__)
 
