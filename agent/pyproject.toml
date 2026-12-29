@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "chargewise-agent"
+version = "1.0.0"
+description = "Lightweight cross-platform battery monitoring agent for ChargeWise AI"
+requires-python = ">=3.10"
+dependencies = [
+    "psutil>=6.0.0",
+    "httpx>=0.27.0",
+]
+
+[project.scripts]
+chargewise-agent = "chargewise_agent.__main__:main"

@@ -1,0 +1,7 @@
+{
+  "api_url": "http://localhost:8000",
+  "device_key": "cw_replace_with_your_device_api_key",
+  "polling_interval_seconds": 30,
+  "max_backoff_seconds": 300,
+  "max_offline_queue": 100
+}
