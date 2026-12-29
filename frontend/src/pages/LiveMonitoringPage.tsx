@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Activity,
@@ -8,6 +8,7 @@ import {
   Cpu,
   Gauge,
   HeartPulse,
+  PlugZap,
   RefreshCw,
   Thermometer,
   Timer,
@@ -43,7 +44,6 @@ import { EmptyState, Skeleton } from "../components/ui/Feedback";
 
 export function LiveMonitoringPage() {
   const [params, setParams] = useSearchParams();
-  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { wsStatus, lastUpdateAt, pushToast } = useLive();
   const [nowMs, setNowMs] = useState(Date.now());
@@ -71,6 +71,16 @@ export function LiveMonitoringPage() {
     queryKey: ["prediction-latest", selectedId],
     queryFn: () => apiFetch<Prediction | null>(`/api/predictions/${selectedId}/latest`),
     enabled: Boolean(selectedId),
+  });
+
+  const connectLocalMutation = useMutation({
+    mutationFn: () => apiFetch<Device>("/api/devices/connect-local", { method: "POST" }),
+    onSuccess: (dev) => {
+      queryClient.invalidateQueries();
+      setParams({ device: dev.id });
+      pushToast("Device connected", `Reading genuine telemetry from ${dev.name}.`, "success");
+    },
+    onError: (err) => pushToast("Connection failed", err instanceof Error ? err.message : "Error", "danger"),
   });
 
   const pollNowMutation = useMutation({
@@ -101,9 +111,14 @@ export function LiveMonitoringPage() {
         <EmptyState
           icon={<Activity className="h-6 w-6" />}
           title="No connected devices yet"
-          description="Register your Mac and run the Python agent on it to send live battery telemetry to ChargeWise. The cloud dashboard cannot read this computer's battery directly."
+          description="Connect this computer directly to inspect accurate live battery health, cycles, voltage, current, and power draw — or register a remote device with the Python agent."
           action={
-            <Button onClick={() => navigate("/devices?setup=agent")}>Set Up Mac Agent</Button>
+            <div className="flex flex-wrap justify-center gap-2.5">
+              <Button onClick={() => connectLocalMutation.mutate()} loading={connectLocalMutation.isPending}>
+                <PlugZap className="h-4 w-4" /> Connect This Device
+              </Button>
+              <Link to="/devices"><Button variant="secondary">Register Remote Device</Button></Link>
+            </div>
           }
         />
       </div>
@@ -129,7 +144,7 @@ export function LiveMonitoringPage() {
           </p>
         </div>
 
-        {selectedDevice?.is_local_host && import.meta.env.DEV && (
+        {selectedDevice?.is_local_host && (
           <Button
             size="sm"
             variant="secondary"

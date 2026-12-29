@@ -1,5 +1,5 @@
-import { useEffect, useState, type FormEvent } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useState, type FormEvent } from "react";
+import { useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { QRCodeSVG } from "qrcode.react";
 import {
@@ -19,7 +19,7 @@ import {
   Wifi,
 } from "lucide-react";
 import { useLive } from "../contexts/LiveContext";
-import { apiFetch, CAN_READ_LOCAL_HOST_BATTERY } from "../lib/api";
+import { apiFetch } from "../lib/api";
 import type {
   Device,
   DeviceCreatedResponse,
@@ -75,7 +75,6 @@ export function DevicesPage() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { pushToast } = useLive();
-  const [searchParams, setSearchParams] = useSearchParams();
 
   const [addOpen, setAddOpen] = useState(false);
   const [qrOpen, setQrOpen] = useState(false);
@@ -93,16 +92,6 @@ export function DevicesPage() {
   const [targetPct, setTargetPct] = useState(80);
   const [intervalSec, setIntervalSec] = useState(30);
   const [modelName, setModelName] = useState("");
-
-  useEffect(() => {
-    if (searchParams.get("setup") !== "agent") return;
-    setName("My MacBook");
-    setDeviceType("laptop");
-    setAddOpen(true);
-    const nextParams = new URLSearchParams(searchParams);
-    nextParams.delete("setup");
-    setSearchParams(nextParams, { replace: true });
-  }, [searchParams, setSearchParams]);
 
   const { data: devices = [], isLoading } = useQuery({
     queryKey: ["devices"],
@@ -286,13 +275,13 @@ export function DevicesPage() {
           <Button variant="secondary" size="sm" onClick={() => pairingMutation.mutate()} loading={pairingMutation.isPending}>
             <QrCode className="h-4 w-4" /> QR Pair
           </Button>
-          {!hasLocalHost && CAN_READ_LOCAL_HOST_BATTERY && (
+          {!hasLocalHost && (
             <Button variant="secondary" size="sm" onClick={() => connectLocalMutation.mutate()} loading={connectLocalMutation.isPending}>
               <PlugZap className="h-4 w-4" /> Connect This Device
             </Button>
           )}
-          <Button size="sm" onClick={() => { setName(CAN_READ_LOCAL_HOST_BATTERY ? "" : "My MacBook"); setDeviceType("laptop"); setAddOpen(true); }}>
-            <Plus className="h-4 w-4" /> {CAN_READ_LOCAL_HOST_BATTERY ? "Register Device" : "Set Up Mac Agent"}
+          <Button size="sm" onClick={() => setAddOpen(true)}>
+            <Plus className="h-4 w-4" /> Register Device
           </Button>
         </div>
       </div>
@@ -305,20 +294,12 @@ export function DevicesPage() {
         <EmptyState
           icon={<Laptop className="h-6 w-6" />}
           title="No devices connected"
-          description={CAN_READ_LOCAL_HOST_BATTERY
-            ? "Click Connect This Device to read real battery telemetry from this MacBook immediately, or register your iPhone/Android phone over home Wi-Fi."
-            : "To read this MacBook's battery in the cloud dashboard, register it below and run the Python agent on this Mac. Vercel cannot inspect the Mac directly."}
+          description="Click Connect This Device to read real battery telemetry from this MacBook immediately, or register your iPhone/Android phone over home Wi-Fi."
           action={
             <div className="flex flex-wrap justify-center gap-2.5">
-              {CAN_READ_LOCAL_HOST_BATTERY ? (
-                <Button onClick={() => connectLocalMutation.mutate()} loading={connectLocalMutation.isPending}>
-                  <PlugZap className="h-4 w-4" /> Connect This Device
-                </Button>
-              ) : (
-                <Button onClick={() => { setName("My MacBook"); setDeviceType("laptop"); setAddOpen(true); }}>
-                  <Laptop className="h-4 w-4" /> Set Up Mac Agent
-                </Button>
-              )}
+              <Button onClick={() => connectLocalMutation.mutate()} loading={connectLocalMutation.isPending}>
+                <PlugZap className="h-4 w-4" /> Connect This Device
+              </Button>
               <Button variant="secondary" onClick={() => { setDeviceType("smartphone"); setAddOpen(true); }}>
                 <Smartphone className="h-4 w-4" /> Add Phone
               </Button>
@@ -516,14 +497,11 @@ export function DevicesPage() {
             ) : (
               <CopyBlock
                 id="key-desktop-cmd"
-                label="Run this from the repository's agent/ folder:"
+                label="Start the Python desktop agent:"
                 value={`python -m chargewise_agent --api-url ${apiBase} --key ${keyResult.api_key}`}
                 onCopy={copyText}
                 copiedKey={copiedKey}
               />
-              <p className="text-xs text-[var(--cw-text-secondary)]">
-                In Terminal, enter the repository's <code className="font-mono">agent/</code> folder, create and activate a Python virtual environment, then run <code className="font-mono">pip install -r requirements.txt</code>. Run the command above and leave it running to stream battery readings.
-              </p>
             )}
 
             <div className="flex flex-wrap items-center justify-between gap-2">

@@ -64,8 +64,8 @@ const FEATURES = [
 const STEPS = [
   {
     num: "01",
-    title: "Connect Your Mac",
-    desc: "Register your Mac and run the Python device agent on it. The agent reads genuine battery telemetry locally and securely streams it to ChargeWise.",
+    title: "Connect This Device",
+    desc: "Create your account and click Connect This Device to read accurate live telemetry straight from your MacBook, Windows, or Linux machine.",
   },
   {
     num: "02",
