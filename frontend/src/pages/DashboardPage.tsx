@@ -22,7 +22,7 @@ import {
 } from "recharts";
 import { useAuth } from "../contexts/AuthContext";
 import { useLive } from "../contexts/LiveContext";
-import { apiFetch } from "../lib/api";
+import { apiFetch, CAN_READ_LOCAL_HOST_BATTERY } from "../lib/api";
 import { formatDuration, formatRelativeTime } from "../lib/format";
 import type {
   Device,
@@ -116,18 +116,22 @@ export function DashboardPage() {
             <h1 className="font-display text-2xl font-bold tracking-tight text-[var(--cw-text)] sm:text-3xl">
               Welcome back, {firstName}
             </h1>
-            {devices.length > 0 && <Badge tone="accent" pulse>REAL TELEMETRY</Badge>}
+            {devices.some((device) => device.last_seen_at) && <Badge tone="accent" pulse>REAL TELEMETRY</Badge>}
           </div>
           <p className="mt-1 text-sm text-[var(--cw-text-secondary)]">
             Accurate live battery status, health metrics, and real session insights for your connected devices.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
-          {!devices.some((d) => d.is_local_host) && (
+          {!devices.some((d) => d.is_local_host) && (CAN_READ_LOCAL_HOST_BATTERY ? (
             <Button variant="secondary" onClick={() => connectLocalMutation.mutate()} loading={connectLocalMutation.isPending}>
               <PlugZap className="h-4 w-4" /> Connect This Device
             </Button>
-          )}
+          ) : (
+            <Link to="/devices?setup=agent">
+              <Button variant="secondary"><PlugZap className="h-4 w-4" /> Set Up Mac Agent</Button>
+            </Link>
+          ))}
           <Link to="/devices">
             <Button>
               Manage Devices <ArrowRight className="h-4 w-4" />
@@ -273,12 +277,18 @@ export function DashboardPage() {
           <EmptyState
             icon={<Laptop className="h-6 w-6" />}
             title="No devices connected yet"
-            description="Connect this computer directly to read real hardware battery metrics immediately, or register a remote device with the Python agent."
+            description={CAN_READ_LOCAL_HOST_BATTERY
+              ? "Connect this computer directly to read real hardware battery metrics immediately, or register a remote device with the Python agent."
+              : "Vercel cannot read your Mac's battery directly. Register this Mac and run the Python agent here to send real battery readings to ChargeWise."}
             action={
               <div className="flex flex-wrap justify-center gap-2.5">
-                <Button onClick={() => connectLocalMutation.mutate()} loading={connectLocalMutation.isPending}>
-                  <PlugZap className="h-4 w-4" /> Connect This Device
-                </Button>
+                {CAN_READ_LOCAL_HOST_BATTERY ? (
+                  <Button onClick={() => connectLocalMutation.mutate()} loading={connectLocalMutation.isPending}>
+                    <PlugZap className="h-4 w-4" /> Connect This Device
+                  </Button>
+                ) : (
+                  <Link to="/devices?setup=agent"><Button><PlugZap className="h-4 w-4" /> Set Up Mac Agent</Button></Link>
+                )}
                 <Link to="/devices">
                   <Button variant="secondary">Register Remote Device</Button>
                 </Link>

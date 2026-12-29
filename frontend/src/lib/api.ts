@@ -1,6 +1,10 @@
 const TOKEN_KEY = "chargewise_access_token";
 
 export const API_BASE = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
+// A browser-hosted production build cannot inspect the machine that runs its
+// serverless API. Local Vite development can, because FastAPI runs on the same
+// developer machine.
+export const CAN_READ_LOCAL_HOST_BATTERY = import.meta.env.DEV;
 
 export function getStoredToken(): string | null {
   try {
