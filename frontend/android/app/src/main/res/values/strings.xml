@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">ChargeWise AI</string>
+    <string name="title_activity_main">ChargeWise AI</string>
+    <string name="package_name">com.chargewise.ai</string>
+    <string name="custom_url_scheme">com.chargewise.ai</string>
+</resources>

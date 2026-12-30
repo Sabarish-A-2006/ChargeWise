@@ -17,6 +17,7 @@ import { HistoryPage } from "./pages/HistoryPage";
 import { AnalyticsPage } from "./pages/AnalyticsPage";
 import { RecommendationsPage } from "./pages/RecommendationsPage";
 import { SettingsPage } from "./pages/SettingsPage";
+import { NativeBatteryReporter } from "./lib/nativeBatteryReporter";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -43,6 +44,7 @@ export function App() {
         <AuthProvider>
           <LiveProvider>
             <BrowserRouter>
+              <NativeBatteryReporter />
               <Routes>
                 <Route path="/" element={<LandingPage />} />
                 <Route path="/auth" element={<AuthPage />} />

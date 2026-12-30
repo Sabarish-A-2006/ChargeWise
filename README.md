@@ -205,6 +205,19 @@ npm run dev
 
 Visit `http://localhost:5173`. Vite proxies `/api` and `/ws` to `http://127.0.0.1:8000`.
 
+### Installable iOS and Android Apps
+
+The Capacitor projects are in `frontend/ios` and `frontend/android`. From `frontend/`, run:
+
+```bash
+npm install
+npm run cap:sync
+npm run cap:ios      # opens the iOS project in Xcode
+npm run cap:android  # opens the Android project in Android Studio
+```
+
+For iOS, select a simulator or connected iPhone in Xcode and run the `App` target. For Android, install Android Studio and its Android SDK first, then open the generated project and run the `app` target. In the installed app, sign in, open **Devices**, register the phone as a **Smartphone**, and tap **Monitor This Phone** in the one-time key dialog. The app reads the phone's native battery level and charging state immediately and every 30 seconds while it is open. iOS and Android may pause apps in the background; use the iPhone Shortcuts or Android automation instructions in Device Management for background reporting.
+
 ### Google Sign-In Setup
 
 ChargeWise uses Firebase Authentication for Google sign-in, then exchanges the verified Firebase ID token for a normal ChargeWise session. In the Firebase console for project `chargewise-ai`:
