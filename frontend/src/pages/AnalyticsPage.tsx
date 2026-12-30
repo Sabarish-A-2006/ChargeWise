@@ -61,8 +61,8 @@ export function AnalyticsPage() {
   });
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+    <div className="space-y-4 sm:space-y-6">
+      <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-end sm:justify-between sm:gap-4">
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="font-display text-2xl font-bold text-[var(--cw-text)]">Analytics &amp; Insights</h1>
@@ -72,7 +72,7 @@ export function AnalyticsPage() {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="grid w-full grid-cols-1 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:gap-2.5">
           <Select value={deviceId} onChange={(e) => setDeviceId(e.target.value)}>
             <option value="">All Devices</option>
             {devices.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
@@ -206,7 +206,7 @@ export function AnalyticsPage() {
                 title="Estimated Plugged-In After Target"
                 subtitle="Average unattended minutes after hitting target %"
               />
-              <div className="h-64">
+              <div className="h-56 sm:h-64">
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={trends.series}>
                     <CartesianGrid strokeDasharray="3 3" stroke="var(--cw-border)" vertical={false} />
@@ -236,7 +236,7 @@ export function AnalyticsPage() {
 
             <Card>
               <CardHeader title="Time-of-Day Pattern" subtitle="When charging sessions typically begin" />
-              <div className="h-64">
+              <div className="h-56 sm:h-64">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={trends.hour_distribution}>
                     <CartesianGrid strokeDasharray="3 3" stroke="var(--cw-border)" vertical={false} />

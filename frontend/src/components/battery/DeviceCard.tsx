@@ -96,8 +96,8 @@ export function DeviceCard({
         </div>
       </div>
 
-      <div className="flex items-center justify-between gap-2 pt-0.5 text-[11px] text-[var(--cw-text-secondary)]">
-        <span>
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-[11px] text-[var(--cw-text-secondary)]">
+        <span className="min-w-0 flex-1 break-words">
           Updated {formatRelativeTime(device.last_seen_at)}
           {device.last_cycle_count !== null ? ` · ${device.last_cycle_count} cycles` : ""}
           {device.last_power_watts !== null ? ` · ${Math.abs(device.last_power_watts).toFixed(1)}W` : ""}

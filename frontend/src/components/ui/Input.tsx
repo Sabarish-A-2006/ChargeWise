@@ -14,7 +14,7 @@ export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputE
           ref={ref}
           id={id}
           className={cn(
-            "h-10 w-full rounded-xl border border-[var(--cw-border-strong)] bg-[var(--cw-bg-secondary)] px-3.5 text-sm text-[var(--cw-text)] placeholder:text-[var(--cw-text-secondary)]/70 transition focus:border-[var(--cw-accent)] focus:outline-none focus:ring-2 focus:ring-[var(--cw-accent)]/20",
+            "h-11 w-full rounded-xl border border-[var(--cw-border-strong)] bg-[var(--cw-bg-secondary)] px-3.5 text-base text-[var(--cw-text)] placeholder:text-[var(--cw-text-secondary)]/70 transition focus:border-[var(--cw-accent)] focus:outline-none focus:ring-2 focus:ring-[var(--cw-accent)]/20 sm:h-10 sm:text-sm",
             error && "border-[var(--cw-danger)]",
             className
           )}
@@ -40,7 +40,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSel
           ref={ref}
           id={id}
           className={cn(
-            "h-10 w-full rounded-xl border border-[var(--cw-border-strong)] bg-[var(--cw-bg-secondary)] px-3 text-sm text-[var(--cw-text)] transition focus:border-[var(--cw-accent)] focus:outline-none focus:ring-2 focus:ring-[var(--cw-accent)]/20",
+            "h-11 w-full rounded-xl border border-[var(--cw-border-strong)] bg-[var(--cw-bg-secondary)] px-3 text-base text-[var(--cw-text)] transition focus:border-[var(--cw-accent)] focus:outline-none focus:ring-2 focus:ring-[var(--cw-accent)]/20 sm:h-10 sm:text-sm",
             className
           )}
           {...props}

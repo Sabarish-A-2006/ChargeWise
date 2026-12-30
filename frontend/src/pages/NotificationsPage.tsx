@@ -286,21 +286,22 @@ export function NotificationsPage() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+    <div className="space-y-4 sm:space-y-6">
+      <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-end sm:justify-between sm:gap-4">
         <div>
           <h1 className="font-display text-2xl font-bold text-[var(--cw-text)]">Notification &amp; Alarm Center</h1>
           <p className="mt-1 text-sm text-[var(--cw-text-secondary)]">
             Percentage-based charging alarms, custom ringtones, native speaker alerts, and snooze/dismiss controls.
           </p>
         </div>
-        <Button onClick={() => testAlarmMutation.mutate()} loading={testAlarmMutation.isPending}>
+        <Button className="w-full sm:w-auto" onClick={() => testAlarmMutation.mutate()} loading={testAlarmMutation.isPending}>
           <BellRing className="h-4 w-4" /> Test Backend Alarm
         </Button>
       </div>
 
       {/* Tabs */}
-      <div className="inline-flex rounded-xl border border-[var(--cw-border-strong)] bg-[var(--cw-bg-secondary)] p-1">
+      <div className="max-w-full overflow-x-auto rounded-xl border border-[var(--cw-border-strong)] bg-[var(--cw-bg-secondary)] p-1">
+        <div className="inline-flex min-w-full w-max">
         {(
           [
             { id: "inbox", label: "Inbox & History" },
@@ -311,7 +312,7 @@ export function NotificationsPage() {
           <button
             key={item.id}
             onClick={() => setTab(item.id)}
-            className={`rounded-lg px-4 py-1.5 text-xs font-semibold transition cursor-pointer ${
+            className={`min-h-10 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold transition cursor-pointer sm:px-4 ${
               tab === item.id
                 ? "bg-[var(--cw-card)] text-[var(--cw-accent)] shadow-sm"
                 : "text-[var(--cw-text-secondary)] hover:text-[var(--cw-text)]"
@@ -320,6 +321,7 @@ export function NotificationsPage() {
             {item.label}
           </button>
         ))}
+        </div>
       </div>
 
       {tab === "inbox" && (

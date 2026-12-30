@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Activity,
@@ -44,6 +44,7 @@ import { EmptyState, Skeleton } from "../components/ui/Feedback";
 
 export function LiveMonitoringPage() {
   const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { wsStatus, lastUpdateAt, pushToast } = useLive();
   const [nowMs, setNowMs] = useState(Date.now());
@@ -73,16 +74,6 @@ export function LiveMonitoringPage() {
     enabled: Boolean(selectedId),
   });
 
-  const connectLocalMutation = useMutation({
-    mutationFn: () => apiFetch<Device>("/api/devices/connect-local", { method: "POST" }),
-    onSuccess: (dev) => {
-      queryClient.invalidateQueries();
-      setParams({ device: dev.id });
-      pushToast("Device connected", `Reading genuine telemetry from ${dev.name}.`, "success");
-    },
-    onError: (err) => pushToast("Connection failed", err instanceof Error ? err.message : "Error", "danger"),
-  });
-
   const pollNowMutation = useMutation({
     mutationFn: (id: string) => apiFetch<Device>(`/api/devices/${id}/poll-local`, { method: "POST" }),
     onSuccess: (dev) => {
@@ -106,15 +97,15 @@ export function LiveMonitoringPage() {
 
   if (devices.length === 0) {
     return (
-      <div className="space-y-6">
+      <div className="space-y-4 sm:space-y-6">
         <h1 className="font-display text-2xl font-bold text-[var(--cw-text)]">Live Battery Monitoring</h1>
         <EmptyState
           icon={<Activity className="h-6 w-6" />}
           title="No connected devices yet"
-          description="Connect this computer directly to inspect accurate live battery health, cycles, voltage, current, and power draw — or register a remote device with the Python agent."
+          description="Connect this device to send real battery readings when its browser or installed ChargeWise app can access the battery."
           action={
             <div className="flex flex-wrap justify-center gap-2.5">
-              <Button onClick={() => connectLocalMutation.mutate()} loading={connectLocalMutation.isPending}>
+              <Button onClick={() => navigate("/devices?connect=1")}>
                 <PlugZap className="h-4 w-4" /> Connect This Device
               </Button>
               <Link to="/devices"><Button variant="secondary">Register Remote Device</Button></Link>
@@ -129,8 +120,8 @@ export function LiveMonitoringPage() {
   const onBattery = selectedDevice?.last_power_plugged === false;
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+    <div className="space-y-4 sm:space-y-6">
+      <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-end sm:justify-between sm:gap-4">
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
             <h1 className="font-display text-2xl font-bold text-[var(--cw-text)]">Live Battery Monitor</h1>
@@ -304,7 +295,7 @@ export function LiveMonitoringPage() {
                   title="Recorded Battery Percentage Curve"
                   subtitle={`${history.length} genuine reading(s) recorded · Target ${selectedDevice.target_percentage}%`}
                 />
-                <div className="h-64 w-full">
+            <div className="h-56 w-full sm:h-64">
                   {chartData.length > 0 ? (
                     <ResponsiveContainer width="100%" height="100%">
                       <AreaChart data={chartData}>

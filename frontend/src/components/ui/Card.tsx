@@ -11,7 +11,7 @@ export function Card({
   return (
     <div
       className={cn(
-        "rounded-2xl p-5 transition-all duration-200",
+        "rounded-2xl p-4 transition-all duration-200 sm:p-5",
         glass ? "cw-glass" : "cw-surface",
         interactive && "hover:border-[var(--cw-border-strong)] hover:-translate-y-0.5 cursor-pointer",
         className

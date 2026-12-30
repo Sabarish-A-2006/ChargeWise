@@ -31,6 +31,14 @@
       "destination": { "service": "backend" }
     },
     {
+      "source": "/__/auth/:path*",
+      "destination": "https://chargewise-ai.firebaseapp.com/__/auth/:path*"
+    },
+    {
+      "source": "/__/firebase/init.json",
+      "destination": "https://chargewise-ai.firebaseapp.com/__/firebase/init.json"
+    },
+    {
       "source": "/(.*)",
       "destination": { "service": "frontend" }
     }

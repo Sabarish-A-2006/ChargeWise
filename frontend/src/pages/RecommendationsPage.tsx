@@ -41,15 +41,15 @@ export function RecommendationsPage() {
   const breakdown = overview?.habit_score_breakdown;
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+    <div className="space-y-4 sm:space-y-6">
+      <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-end sm:justify-between sm:gap-4">
         <div>
           <h1 className="font-display text-2xl font-bold text-[var(--cw-text)]">AI Charging Recommendations</h1>
           <p className="mt-1 text-sm text-[var(--cw-text-secondary)]">
             Personalized guidance grounded strictly in recorded charging statistics — no unsupported savings claims.
           </p>
         </div>
-        <Button variant="secondary" onClick={() => refreshMutation.mutate()} loading={refreshMutation.isPending}>
+        <Button className="w-full sm:w-auto" variant="secondary" onClick={() => refreshMutation.mutate()} loading={refreshMutation.isPending}>
           <RefreshCw className="h-4 w-4" /> Refresh Insights
         </Button>
       </div>

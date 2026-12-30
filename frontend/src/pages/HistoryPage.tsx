@@ -61,15 +61,15 @@ export function HistoryPage() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+    <div className="space-y-4 sm:space-y-6">
+      <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-end sm:justify-between sm:gap-4">
         <div>
           <h1 className="font-display text-2xl font-bold text-[var(--cw-text)]">Charging History</h1>
           <p className="mt-1 text-sm text-[var(--cw-text-secondary)]">
             Searchable, filterable, sortable log of every charging session across your devices.
           </p>
         </div>
-        <Button variant="secondary" onClick={handleExport}>
+        <Button className="w-full sm:w-auto" variant="secondary" onClick={handleExport}>
           <Download className="h-4 w-4" /> Export CSV
         </Button>
       </div>

@@ -1,5 +1,5 @@
 import { Link, useNavigate } from "react-router-dom";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import {
   Activity,
   ArrowRight,
@@ -21,7 +21,6 @@ import {
   YAxis,
 } from "recharts";
 import { useAuth } from "../contexts/AuthContext";
-import { useLive } from "../contexts/LiveContext";
 import { apiFetch } from "../lib/api";
 import { formatDuration, formatRelativeTime } from "../lib/format";
 import type {
@@ -39,8 +38,6 @@ import { EmptyState, Skeleton } from "../components/ui/Feedback";
 
 export function DashboardPage() {
   const { user } = useAuth();
-  const { pushToast } = useLive();
-  const queryClient = useQueryClient();
   const navigate = useNavigate();
 
   const { data: overview, isLoading: loadingOverview } = useQuery({
@@ -66,15 +63,6 @@ export function DashboardPage() {
   const { data: recs = [] } = useQuery({
     queryKey: ["recommendations"],
     queryFn: () => apiFetch<Recommendation[]>("/api/recommendations"),
-  });
-
-  const connectLocalMutation = useMutation({
-    mutationFn: () => apiFetch<Device>("/api/devices/connect-local", { method: "POST" }),
-    onSuccess: (dev) => {
-      queryClient.invalidateQueries();
-      pushToast("Device connected", `Streaming real telemetry from ${dev.name}.`, "success");
-    },
-    onError: (err) => pushToast("Unable to connect device", err instanceof Error ? err.message : "Error", "danger"),
   });
 
   const firstName = user?.full_name.split(" ")[0] || "there";
@@ -108,9 +96,9 @@ export function DashboardPage() {
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       {/* Header Row */}
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-end sm:justify-between sm:gap-4">
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="font-display text-2xl font-bold tracking-tight text-[var(--cw-text)] sm:text-3xl">
@@ -122,14 +110,14 @@ export function DashboardPage() {
             Accurate live battery status, health metrics, and real session insights for your connected devices.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:gap-2.5">
           {!devices.some((d) => d.is_local_host) && (
-            <Button variant="secondary" onClick={() => connectLocalMutation.mutate()} loading={connectLocalMutation.isPending}>
+            <Button className="w-full" variant="secondary" onClick={() => navigate("/devices?connect=1")}>
               <PlugZap className="h-4 w-4" /> Connect This Device
             </Button>
           )}
-          <Link to="/devices">
-            <Button>
+          <Link to="/devices" className={devices.some((d) => d.is_local_host) ? "col-span-2" : ""}>
+            <Button className="w-full">
               Manage Devices <ArrowRight className="h-4 w-4" />
             </Button>
           </Link>
@@ -137,18 +125,18 @@ export function DashboardPage() {
       </div>
 
       {/* KPI Cards */}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         {loadingOverview
           ? Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-28" />)
           : kpis.map(({ label, value, sub, icon: Icon }) => (
-              <Card key={label} className="flex items-start justify-between">
-                <div>
-                  <p className="text-xs font-medium text-[var(--cw-text-secondary)]">{label}</p>
-                  <p className="mt-2 font-mono-num text-2xl font-bold text-[var(--cw-text)]">{value}</p>
-                  <p className="mt-1 text-[11px] text-[var(--cw-text-secondary)]">{sub}</p>
+              <Card key={label} className="flex items-start justify-between gap-2 p-3 sm:p-5">
+                <div className="min-w-0">
+                  <p className="text-[10px] font-medium text-[var(--cw-text-secondary)] sm:text-xs">{label}</p>
+                  <p className="mt-2 truncate font-mono-num text-xl font-bold text-[var(--cw-text)] sm:text-2xl">{value}</p>
+                  <p className="mt-1 truncate text-[10px] text-[var(--cw-text-secondary)] sm:text-[11px]">{sub}</p>
                 </div>
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--cw-accent-soft)] text-[var(--cw-accent)]">
-                  <Icon className="h-5 w-5" />
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[var(--cw-accent-soft)] text-[var(--cw-accent)] sm:h-10 sm:w-10">
+                  <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
                 </div>
               </Card>
             ))}
@@ -166,7 +154,7 @@ export function DashboardPage() {
               </Link>
             }
           />
-          <div className="h-64 w-full">
+          <div className="h-56 w-full sm:h-64">
             {trends && trends.series.some((p) => p.sessions > 0) ? (
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart data={trends.series}>
@@ -273,10 +261,10 @@ export function DashboardPage() {
           <EmptyState
             icon={<Laptop className="h-6 w-6" />}
             title="No devices connected yet"
-            description="Connect this computer directly to read real hardware battery metrics immediately, or register a remote device with the Python agent."
+            description="Connect this device to send real battery readings when its browser or installed ChargeWise app can access the battery."
             action={
               <div className="flex flex-wrap justify-center gap-2.5">
-                <Button onClick={() => connectLocalMutation.mutate()} loading={connectLocalMutation.isPending}>
+                <Button onClick={() => navigate("/devices?connect=1")}>
                   <PlugZap className="h-4 w-4" /> Connect This Device
                 </Button>
                 <Link to="/devices">

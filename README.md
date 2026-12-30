@@ -207,24 +207,33 @@ Visit `http://localhost:5173`. Vite proxies `/api` and `/ws` to `http://127.0.0.
 
 ### Installable iOS and Android Apps
 
-The Capacitor projects are in `frontend/ios` and `frontend/android`. From `frontend/`, run:
+ChargeWise has Capacitor 8 projects in `frontend/ios` and `frontend/android`. The native shell loads `https://chargewise-pink.vercel.app`, so frontend changes appear after Vercel deploys them without rebuilding or reinstalling the app. The app still needs internet access to load the site and use the API. Native code, plugin, icon, splash, and permission changes still need a new app build. Capacitor describes `server.url` as a live-reload option rather than a production deployment mode, so confirm the store's current review requirements before submitting this remote-loaded build.
+
+The repository already includes Android and iOS app icon/splash asset catalogs, the Internet permission for Android, and the Capacitor Device plugin used for genuine foreground battery readings. On a Mac with Xcode installed and an Android machine with Android Studio plus the Android SDK installed, run from `frontend/`:
 
 ```bash
 npm install
 npm run cap:sync
 npm run cap:ios      # opens the iOS project in Xcode
 npm run cap:android  # opens the Android project in Android Studio
+npm run cap:apk      # builds an installable Android debug APK
+npm run cap:aab      # builds an Android release bundle; Play publishing needs signing
 ```
 
-For iOS, select a simulator or connected iPhone in Xcode and run the `App` target. For Android, install Android Studio and its Android SDK first, then open the generated project and run the `app` target. In the installed app, sign in, open **Devices**, register the phone as a **Smartphone**, and tap **Monitor This Phone** in the one-time key dialog. The app reads the phone's native battery level and charging state immediately and every 30 seconds while it is open. iOS and Android may pause apps in the background; use the iPhone Shortcuts or Android automation instructions in Device Management for background reporting.
+For iOS, select a simulator or connected iPhone in Xcode and run the `App` target. For App Store/TestFlight distribution, select your Apple development team and signing profile in Xcode, then archive the `App` target. For Android, `npm run cap:apk` writes `frontend/android/app/build/outputs/apk/debug/app-debug.apk`; install it on a test phone with `adb install -r android/app/build/outputs/apk/debug/app-debug.apk`. Before publishing, configure a private Android upload key in the Gradle signing setup and build `npm run cap:aab`; never commit the keystore or passwords.
+
+On first use, sign in and open **Devices → Connect This Phone**. The native app creates a device registration and reports the phone's native battery level and charging state immediately and every 30 seconds while the app is open. Android and iOS may pause apps in the background; use the Android automation or iPhone Shortcuts instructions in Device Management for background reporting. If the Vercel site is unreachable, the native shell shows a local retry screen; API and sign-in still require a network connection.
+
+Google sign-in currently uses the existing Firebase Web SDK. Keep `chargewise-pink.vercel.app` in Firebase Authentication's authorized domains. The repository does not include native Firebase app configuration (`google-services.json` or `GoogleService-Info.plist`), so native Google OAuth behavior is not verified. If Google blocks the embedded web sign-in on a device, add the Android and iOS Firebase apps, configure their OAuth client IDs and URL schemes, and wire a native Firebase authentication plugin before store release. Email/password and the backend's existing Firebase-token exchange remain unchanged.
 
 ### Google Sign-In Setup
 
 ChargeWise uses Firebase Authentication for Google sign-in, then exchanges the verified Firebase ID token for a normal ChargeWise session. In the Firebase console for project `chargewise-ai`:
 
 1. Open **Authentication → Sign-in method** and enable **Google**.
-2. Under **Authentication → Settings → Authorized domains**, add `localhost` and the Mac's current LAN host (for example, `192.168.1.5`) for local development. Add the deployed app's domain before production use.
-3. Keep `FIREBASE_PROJECT_ID=chargewise-ai` in the backend environment. The backend verifies Firebase ID tokens against Google's rotating public signing keys; no service-account private key is needed.
+2. Under **Authentication → Settings → Authorized domains**, add `chargewise-pink.vercel.app`. Add `localhost` and the Mac's current LAN host (for example, `192.168.1.5`) for local development.
+3. In the Google OAuth web client used by Firebase, add `https://chargewise-pink.vercel.app/__/auth/handler` as an authorized redirect URI. The Vercel rewrites proxy Firebase's `/__/auth/*` helper and `/__/firebase/init.json` under the ChargeWise origin; the production Firebase `authDomain` is set to `chargewise-pink.vercel.app` to avoid Chrome blocking third-party auth storage.
+4. Keep `FIREBASE_PROJECT_ID=chargewise-ai` in the backend environment. The backend verifies Firebase ID tokens against Google's rotating public signing keys; no service-account private key is needed.
 
 The Google button uses a redirect flow on phones and a popup on desktop browsers. If the Mac's LAN address changes, update the authorized domain in Firebase before signing in from the phone.
 

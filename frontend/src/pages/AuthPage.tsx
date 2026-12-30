@@ -119,10 +119,10 @@ export function AuthPage() {
   };
 
   return (
-    <div className="cw-ambient-bg min-h-screen flex flex-col">
-      <div className="mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-6 sm:px-6">
-        <Link to="/">
-          <Logo size="md" />
+    <div className="cw-ambient-bg min-h-screen min-h-[100dvh] flex flex-col">
+      <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-4 sm:px-6 sm:py-6">
+        <Link to="/" aria-label="ChargeWise home">
+          <Logo size="sm" />
         </Link>
         <Link to="/" className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--cw-text-secondary)] hover:text-[var(--cw-text)]">
           <ArrowLeft className="h-3.5 w-3.5" /> Back to Home
@@ -135,7 +135,7 @@ export function AuthPage() {
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.25 }}
-          className="w-full max-w-md rounded-3xl border border-[var(--cw-border-strong)] cw-glass p-7 shadow-2xl"
+          className="w-full max-w-md rounded-3xl border border-[var(--cw-border-strong)] cw-glass p-5 shadow-2xl sm:p-7"
         >
           <div className="mb-6">
             <h1 className="font-display text-2xl font-bold text-[var(--cw-text)]">

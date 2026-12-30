@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Capacitor } from "@capacitor/core";
 import { Device as NativeDevice } from "@capacitor/device";
@@ -36,6 +36,7 @@ import { EmptyState, Skeleton, Toggle } from "../components/ui/Feedback";
 import { Input, Select } from "../components/ui/Input";
 import { Modal } from "../components/ui/Modal";
 import {
+  hasBrowserBatteryAccess,
   getNativeDeviceKey,
   reportNativeBatteryOnce,
   saveNativeDeviceKey,
@@ -81,7 +82,9 @@ function CopyBlock({
 export function DevicesPage() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { pushToast } = useLive();
+  const autoConnectStarted = useRef(false);
 
   const [addOpen, setAddOpen] = useState(false);
   const [qrOpen, setQrOpen] = useState(false);
@@ -197,50 +200,75 @@ export function DevicesPage() {
     onError: (err) => {
       const message = err instanceof Error ? err.message : "Error";
       if (message.includes("No accessible hardware battery detected")) {
-        setSetupTab("desktop");
-        setSetupModal(true);
-        pushToast("This server has no battery", "Use Agent Setup to stream readings from this laptop.", "warning");
+        pushToast(
+          "Could not read this device",
+          "The server cannot access this device's battery. Use the installed ChargeWise app on a phone, or run the desktop agent on this laptop.",
+          "warning",
+        );
         return;
       }
       pushToast("Connection failed", message, "danger");
     },
   });
 
-  const connectNativeMutation = useMutation({
+  const connectDeviceMutation = useMutation({
     mutationFn: async () => {
-      const existingKey = getNativeDeviceKey();
-      if (existingKey) {
-        return { apiKey: existingKey, deviceName: "this phone", created: false };
+      const native = Capacitor.isNativePlatform();
+      if (!native && !hasBrowserBatteryAccess()) {
+        const mobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+          (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+        throw new Error(
+          mobile
+            ? "This mobile browser does not expose battery readings. Install and open the ChargeWise mobile app to connect this phone."
+            : "This browser does not expose battery readings. Run the ChargeWise desktop agent on this laptop to connect it.",
+        );
       }
 
-      const info = await NativeDevice.getInfo();
-      const defaultName = info.platform === "ios" ? "My iPhone" : "My Android phone";
+      const existingKey = getNativeDeviceKey();
+      if (existingKey) {
+        const sent = await reportNativeBatteryOnce(existingKey);
+        if (!sent) {
+          throw new Error("ChargeWise could not send a reading with this device's saved key. Check the connection and try again.");
+        }
+        return { deviceName: "this device", created: false, sent: true };
+      }
+
+      const info = native ? await NativeDevice.getInfo() : null;
+      const userAgent = navigator.userAgent;
+      const isMobile = /Android|iPhone|iPad|iPod/i.test(userAgent) ||
+        (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      const deviceType: DeviceType = native || isMobile ? "smartphone" : "laptop";
+      const defaultName = native
+        ? info?.platform === "ios" ? "My iPhone" : "My Android phone"
+        : isMobile
+          ? /Android/i.test(userAgent) ? "My Android phone" : "My iPhone"
+          : "My Laptop";
       const created = await apiFetch<DeviceCreatedResponse>("/api/devices", {
         method: "POST",
         body: JSON.stringify({
-          name: info.name || defaultName,
-          device_type: "smartphone",
+          name: info?.name || defaultName,
+          device_type: deviceType,
           target_percentage: 80,
           polling_interval_seconds: 30,
-          model_name: info.model || undefined,
+          model_name: info?.model || undefined,
         }),
       });
-      return { apiKey: created.api_key, deviceName: created.device.name, created: true };
+      saveNativeDeviceKey(created.api_key);
+      const sent = await reportNativeBatteryOnce(created.api_key);
+      return { deviceName: created.device.name, created: true, sent };
     },
     onSuccess: async (result) => {
-      saveNativeDeviceKey(result.apiKey);
-      const sent = await reportNativeBatteryOnce(result.apiKey);
       queryClient.invalidateQueries({ queryKey: ["devices"] });
       queryClient.invalidateQueries({ queryKey: ["analytics-overview"] });
       pushToast(
-        result.created ? "Phone registered" : "Phone monitoring checked",
-        sent
+        result.created ? "Device connected" : "Connection checked",
+        result.sent
           ? `Live battery readings are now sending from ${result.deviceName}.`
-          : "The device key is saved. ChargeWise will retry the first reading while the app is open.",
-        sent ? "success" : "warning",
+          : "The device is registered. ChargeWise will retry while the app is open.",
+        result.sent ? "success" : "warning",
       );
     },
-    onError: (err) => pushToast("Could not connect this phone", err instanceof Error ? err.message : "Error", "danger"),
+    onError: (err) => pushToast("Could not connect this device", err instanceof Error ? err.message : "Error", "warning"),
   });
 
   const copyText = async (text: string, id: string) => {
@@ -278,29 +306,30 @@ export function DevicesPage() {
     /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
     (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)
   );
-  const mobileSetupTab: SetupTab = /Android/i.test(navigator.userAgent) ? "android" : "iphone";
+  const isLoopbackOrigin = ["localhost", "127.0.0.1", "::1", "[::1]"].includes(window.location.hostname);
   const connectThisDevice = () => {
-    if (isNativeApp) {
-      connectNativeMutation.mutate();
-    } else if (isMobileBrowser) {
-      openSetup(mobileSetupTab);
-    } else if (API_BASE) {
-      openSetup("desktop");
-    } else {
+    if (isNativeApp || hasBrowserBatteryAccess()) {
+      connectDeviceMutation.mutate();
+    } else if (!API_BASE && !isMobileBrowser && isLoopbackOrigin) {
       connectLocalMutation.mutate();
+    } else {
+      connectDeviceMutation.mutate();
     }
   };
-  const connectLabel = isNativeApp
-    ? "Monitor This Phone"
-    : isMobileBrowser
-      ? "Phone Setup"
-      : API_BASE
-        ? "Desktop Agent Setup"
-        : "Connect This Device";
-  const connectPending = isNativeApp
-    ? connectNativeMutation.isPending
-    : connectLocalMutation.isPending;
+  const connectLabel = isNativeApp ? "Connect This Phone" : "Connect This Device";
+  const connectPending = connectDeviceMutation.isPending || connectLocalMutation.isPending;
   const showConnectAction = isNativeApp || isMobileBrowser || Boolean(API_BASE) || !hasLocalHost;
+
+  useEffect(() => {
+    if (searchParams.get("connect") !== "1" || autoConnectStarted.current) return;
+    autoConnectStarted.current = true;
+    setSearchParams((current) => {
+      const next = new URLSearchParams(current);
+      next.delete("connect");
+      return next;
+    }, { replace: true });
+    connectThisDevice();
+  }, [searchParams, setSearchParams]);
 
   const submitAdd = (e: FormEvent) => {
     e.preventDefault();
@@ -339,19 +368,19 @@ export function DevicesPage() {
     keyResult?.device.device_type === "smartphone" || keyResult?.device.device_type === "tablet";
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+    <div className="space-y-4 sm:space-y-6">
+      <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-end sm:justify-between sm:gap-4">
         <div>
           <h1 className="font-display text-2xl font-bold text-[var(--cw-text)]">Device Management</h1>
           <p className="mt-1 text-sm text-[var(--cw-text-secondary)]">{isNativeApp
             ? "Monitor this phone's real battery and charging state."
             : isMobileBrowser
-              ? "Follow the phone setup guide to connect this iPhone or Android device."
+              ? "Connect this phone when its browser or installed app can report real battery readings."
               : API_BASE
-                ? "Connect this laptop with the desktop agent, or manage other paired devices."
+                ? "Connect this computer from a browser that exposes battery readings, or manage paired devices."
                 : "Monitor the laptop running the local backend, or pair remote devices."}</p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
           <Button variant="secondary" size="sm" onClick={() => openSetup("iphone")}>
             <Smartphone className="h-4 w-4" /> Phone Setup (iOS &amp; Android)
           </Button>
@@ -367,7 +396,7 @@ export function DevicesPage() {
               {connectLabel}
             </Button>
           )}
-          <Button size="sm" onClick={() => setAddOpen(true)}>
+          <Button className="col-span-2 w-full sm:col-span-1 sm:w-auto" size="sm" onClick={() => setAddOpen(true)}>
             <Plus className="h-4 w-4" /> Register Device
           </Button>
         </div>
@@ -384,9 +413,9 @@ export function DevicesPage() {
           description={isNativeApp
             ? "Connect this phone to start sending its real battery readings while ChargeWise is open."
             : isMobileBrowser
-              ? "Phone browsers cannot provide reliable native battery readings. Open Phone Setup to connect this phone."
+              ? "Connect This Device checks this phone directly. If the browser blocks battery access, use the installed ChargeWise app."
               : API_BASE
-                ? "The hosted ChargeWise server cannot read your laptop battery. Use Agent Setup to run the local battery agent."
+                ? "The hosted server cannot read your laptop battery. Connect automatically from a supported browser or install the desktop agent."
                 : "Connect This Device reads the battery on the laptop running the local FastAPI server. Use Agent Setup for remote devices."}
           action={
             <div className="flex flex-wrap justify-center gap-2.5">

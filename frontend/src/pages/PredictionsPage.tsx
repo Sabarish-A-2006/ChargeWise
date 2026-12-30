@@ -87,8 +87,8 @@ export function PredictionsPage() {
     : [];
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+    <div className="space-y-4 sm:space-y-6">
+      <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-end sm:justify-between sm:gap-4">
         <div>
           <h1 className="font-display text-2xl font-bold text-[var(--cw-text)]">AI Charging Prediction</h1>
           <p className="mt-1 text-sm text-[var(--cw-text-secondary)]">

@@ -10,6 +10,8 @@
     "cap:sync": "npm run build && cap sync",
     "cap:ios": "cap open ios",
     "cap:android": "cap open android",
+    "cap:apk": "npm run build && cap sync android && cd android && ./gradlew assembleDebug",
+    "cap:aab": "npm run build && cap sync android && cd android && ./gradlew bundleRelease",
     "test": "vitest run"
   },
   "dependencies": {

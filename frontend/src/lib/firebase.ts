@@ -3,7 +3,12 @@ import { getAuth, GoogleAuthProvider } from "firebase/auth";
 
 const firebaseConfig = {
   apiKey: "AIzaSyC0bkYzU0ioe0AkBtkPKYjQnqoMCRxjWv0",
-  authDomain: "chargewise-ai.firebaseapp.com",
+  // Keep Firebase's redirect helper same-origin with the production site.
+  // Vercel proxies /__/auth/* and /__/firebase/init.json to Firebase below.
+  authDomain:
+    window.location.hostname === "chargewise-pink.vercel.app"
+      ? "chargewise-pink.vercel.app"
+      : "chargewise-ai.firebaseapp.com",
   projectId: "chargewise-ai",
   storageBucket: "chargewise-ai.firebasestorage.app",
   messagingSenderId: "876386411208",

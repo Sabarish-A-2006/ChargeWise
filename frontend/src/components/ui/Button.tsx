@@ -11,7 +11,7 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, variant = "primary", size = "md", loading, disabled, children, ...props }, ref) => {
     const base =
-      "inline-flex items-center justify-center gap-2 rounded-xl font-medium transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cw-accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--cw-bg)] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer";
+      "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl font-medium transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cw-accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--cw-bg)] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer sm:min-h-0";
 
     const variants: Record<string, string> = {
       primary:
@@ -27,10 +27,10 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     };
 
     const sizes: Record<string, string> = {
-      sm: "h-8 px-3 text-xs",
-      md: "h-10 px-4 text-sm",
+      sm: "h-10 px-3 text-xs sm:h-8",
+      md: "h-11 px-4 text-sm sm:h-10",
       lg: "h-12 px-6 text-sm font-semibold",
-      icon: "h-9 w-9 p-0",
+      icon: "h-11 w-11 p-0 sm:h-9 sm:w-9",
     };
 
     return (
